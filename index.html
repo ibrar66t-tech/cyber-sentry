@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CYBER-SENTRY v7.0 PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        :root { --neon: #00ff41; --bg: #050505; --panel: #0a0a0a; --border: #222; }
+        body { margin: 0; background: var(--bg); color: #ccc; font-family: 'JetBrains Mono', monospace; overflow: hidden; }
+        
+        /* Matrix BG */
+        canvas { position: fixed; top: 0; left: 0; z-index: -1; opacity: 0.06; }
+
+        /* Layout */
+        .sidebar { width: 260px; height: 100vh; background: #000; border-right: 1px solid var(--border); position: fixed; display: flex; flex-direction: column; }
+        .main { margin-left: 260px; padding: 2rem; height: 100vh; overflow-y: auto; }
+        
+        /* Nav Items */
+        .nav-item { padding: 15px 25px; cursor: pointer; border-left: 3px solid transparent; transition: 0.2s; color: #666; font-size: 0.9rem; }
+        .nav-item:hover, .nav-item.active { background: #111; color: white; border-left-color: var(--neon); }
+        .nav-item i { width: 25px; }
+
+        /* Panels */
+        .panel { background: var(--panel); border: 1px solid var(--border); padding: 20px; border-radius: 4px; margin-bottom: 20px; }
+        .input-box { background: #000; border: 1px solid #333; color: white; padding: 12px; width: 100%; font-family: inherit; margin-bottom: 10px; }
+        .input-box:focus { border-color: var(--neon); outline: none; }
+        
+        .btn { background: #003300; color: var(--neon); border: 1px solid var(--neon); padding: 10px 25px; cursor: pointer; text-transform: uppercase; font-weight: bold; transition: 0.3s; width: 100%; }
+        .btn:hover { background: var(--neon); color: black; box-shadow: 0 0 15px var(--neon); }
+
+        .hidden { display: none; }
+        
+        /* Footer */
+        .footer { position: fixed; bottom: 0; left: 0; width: 260px; padding: 20px; border-top: 1px solid var(--border); text-align: center; background: #000; }
+        
+        /* Logs */
+        .log-entry { font-size: 0.8rem; border-bottom: 1px solid #1a1a1a; padding: 4px 0; }
+        .success { color: #4ade80; } .fail { color: #f87171; } .warn { color: #fbbf24; }
+    </style>
+</head>
+<body>
+    <canvas id="matrix"></canvas>
+
+    <div class="sidebar">
+        <div class="p-6 border-b border-gray-800">
+            <h1 class="text-2xl font-bold text-white tracking-tighter">CYBER<span style="color:var(--neon)">SENTRY</span></h1>
+            <p class="text-xs text-gray-500 mt-1">v7.0 PRO EDITION</p>
+        </div>
+        
+        <div class="flex-1 py-6">
+            <div onclick="switchTab('recon')" class="nav-item {{ 'active' if active_tab == 'recon' else '' }}" id="nav-recon">
+                <i class="fas fa-radar"></i> NETWORK RECON
+            </div>
+            <div onclick="switchTab('crypto')" class="nav-item {{ 'active' if active_tab == 'crypto' else '' }}" id="nav-crypto">
+                <i class="fas fa-key"></i> CRYPTO LAB
+            </div>
+            <div onclick="switchTab('cracker')" class="nav-item {{ 'active' if active_tab == 'cracker' else '' }}" id="nav-cracker">
+                <i class="fas fa-biohazard"></i> HASH BUSTER
+            </div>
+            <div onclick="switchTab('social')" class="nav-item {{ 'active' if active_tab == 'social' else '' }}" id="nav-social">
+                <i class="fas fa-user-secret"></i> OSINT SEARCH
+            </div>
+            <div onclick="switchTab('brute')" class="nav-item {{ 'active' if active_tab == 'brute' else '' }}" id="nav-brute">
+                <i class="fas fa-terminal"></i> LOGIN SIMULATOR
+            </div>
+        </div>
+
+        <div class="footer">
+            <p class="text-[10px] text-gray-600 uppercase tracking-widest">Developed By</p>
+            <p class="text-sm font-bold text-white mt-1">IBRAR HUSSAIN</p>
+        </div>
+    </div>
+
+    <div class="main">
+        
+        <div id="view-recon" class="{{ 'hidden' if active_tab != 'recon' else '' }}">
+            <h2 class="text-xl mb-6 text-white border-b border-gray-800 pb-2">TARGET INTELLIGENCE</h2>
+            <div class="panel">
+                <form method="POST">
+                    <label class="text-xs text-gray-500 mb-2 block">DOMAIN NAME</label>
+                    <div class="flex gap-4">
+                        <input type="text" name="target" placeholder="google.com" class="input-box">
+                        <button class="btn w-auto">SCAN</button>
+                    </div>
+                </form>
+            </div>
+            {% if report %}
+            <div class="grid grid-cols-2 gap-6">
+                <div class="panel">
+                    <h3 class="text-green-500 mb-4 text-sm font-bold">HOST INFO</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between"><span class="text-gray-500">IP ADDR</span> <span>{{ report.ip }}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">LOCATION</span> <span>{{ report.whois.country }}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">SERVER</span> <span>{{ report.tech.server }}</span></div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h3 class="text-red-500 mb-4 text-sm font-bold">PORT STATUS</h3>
+                    <div class="flex flex-wrap gap-2">
+                        {% for p in report.ports %}
+                        <span class="bg-red-900 bg-opacity-20 text-red-400 border border-red-800 px-2 py-1 text-xs">{{ p.port }}/{{ p.service }}</span>
+                        {% else %} <span class="text-gray-600 text-sm">No Ports Exposed</span> {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div id="view-crypto" class="{{ 'hidden' if active_tab != 'crypto' else '' }}">
+            <h2 class="text-xl mb-6 text-white border-b border-gray-800 pb-2">CRYPTOGRAPHY LAB</h2>
+            <div class="panel border-l-4 border-yellow-600">
+                <form method="POST" class="flex gap-4">
+                    <input type="text" name="password" placeholder="Enter Password to Analyze" class="input-box text-yellow-500">
+                    <button class="btn text-yellow-500 border-yellow-500 hover:bg-yellow-500">ANALYZE</button>
+                </form>
+            </div>
+            {% if crypto %}
+            <div class="grid grid-cols-3 gap-6 text-center">
+                <div class="panel"><p class="text-xs text-gray-500">STRENGTH</p><p class="text-4xl font-bold {{ 'text-green-500' if crypto.score > 60 else 'text-red-500' }}">{{ crypto.score }}</p></div>
+                <div class="panel"><p class="text-xs text-gray-500">TIME TO CRACK</p><p class="text-2xl font-bold text-white">{{ crypto.crack_time }}</p></div>
+                <div class="panel text-left break-all"><p class="text-xs text-gray-500">MD5 HASH</p><p class="text-xs text-yellow-600">{{ crypto.md5 }}</p></div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div id="view-cracker" class="{{ 'hidden' if active_tab != 'cracker' else '' }}">
+            <h2 class="text-xl mb-6 text-white border-b border-gray-800 pb-2">HASH DECRYPTOR</h2>
+            <div class="panel border-l-4 border-red-600">
+                <form method="POST" class="flex gap-4">
+                    <input type="text" name="hash_input" placeholder="Paste Hash Here" class="input-box text-red-400">
+                    <button class="btn text-red-500 border-red-500 hover:bg-red-500">ATTACK</button>
+                </form>
+            </div>
+            {% if crack %}
+            <div class="panel text-center">
+                <h3 class="text-2xl font-bold {{ 'text-green-500' if crack.status == 'CRACKED' else 'text-red-500' }}">{{ crack.status }}</h3>
+                {% if crack.status == 'CRACKED' %}<p class="mt-4 text-4xl bg-white text-black font-bold inline-block px-4 py-2">{{ crack.password }}</p>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div id="view-social" class="{{ 'hidden' if active_tab != 'social' else '' }}">
+            <h2 class="text-xl mb-6 text-white border-b border-gray-800 pb-2">OSINT SEARCH</h2>
+            <div class="panel border-l-4 border-blue-600">
+                <form method="POST" class="flex gap-4">
+                    <input type="text" name="username" placeholder="Target Username" class="input-box text-blue-400">
+                    <button class="btn text-blue-400 border-blue-400 hover:bg-blue-400">SEARCH</button>
+                </form>
+            </div>
+            {% if social %}
+            <div class="grid grid-cols-2 gap-4">
+                {% for acc in social %}
+                <a href="{{ acc.url }}" target="_blank" class="panel flex justify-between items-center hover:border-blue-500 transition cursor-pointer">
+                    <span class="text-blue-300 font-bold">{{ acc.site }}</span> <span class="text-xs bg-green-900 text-green-300 px-2 py-1 rounded">DETECTED</span>
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div id="view-brute" class="{{ 'hidden' if active_tab != 'brute' else '' }}">
+            <h2 class="text-xl mb-6 text-white border-b border-gray-800 pb-2">BRUTE FORCE SIMULATOR</h2>
+            <div class="grid grid-cols-2 gap-6 h-full">
+                <div>
+                    <div class="panel border-l-4 border-orange-600">
+                        <form method="POST" class="flex flex-col gap-4">
+                            <input type="text" name="brute_user" placeholder="Target User (e.g. admin)" class="input-box text-orange-400">
+                            <textarea name="wordlist" rows="5" class="input-box text-orange-400" placeholder="Paste Wordlist (one per line)"></textarea>
+                            <button class="btn text-orange-400 border-orange-400 hover:bg-orange-400">RUN SIMULATION</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="panel bg-black h-96 overflow-hidden flex flex-col">
+                    <p class="text-xs text-gray-500 mb-2 border-b border-gray-800 pb-2">SERVER ACCESS LOGS</p>
+                    <div class="font-mono text-xs overflow-y-auto flex-1">
+                        {% if brute %}
+                            {% for log in brute.logs %}
+                            <div class="log-entry">
+                                {% if '200_OK' in log %}<span class="success">{{ log }}</span>
+                                {% elif '403_BLOCKED' in log %}<span class="fail">{{ log }}</span>
+                                {% else %}<span class="warn">{{ log }}</span>{% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-gray-700 mt-20 text-center">WAITING FOR TRAFFIC...</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function switchTab(t) {
+            ['recon', 'crypto', 'cracker', 'social', 'brute'].forEach(id => {
+                document.getElementById('view-'+id).classList.add('hidden');
+                document.getElementById('nav-'+id).classList.remove('active');
+            });
+            document.getElementById('view-'+t).classList.remove('hidden');
+            document.getElementById('nav-'+t).classList.add('active');
+        }
+        
+        // Matrix BG
+        const c = document.getElementById('matrix'), ctx = c.getContext('2d');
+        c.width = window.innerWidth; c.height = window.innerHeight;
+        const drops = Array(Math.floor(c.width/14)).fill(1);
+        setInterval(() => {
+            ctx.fillStyle = 'rgba(0,0,0,0.05)'; ctx.fillRect(0,0,c.width,c.height);
+            ctx.fillStyle = '#0F0';
+            drops.forEach((y, i) => {
+                ctx.fillText('01'[Math.floor(Math.random()*2)], i*14, y*14);
+                if(y*14 > c.height && Math.random() > 0.99) drops[i] = 0;
+                drops[i]++;
+            });
+        }, 50);
+    </script>
+</body>
+</html>
